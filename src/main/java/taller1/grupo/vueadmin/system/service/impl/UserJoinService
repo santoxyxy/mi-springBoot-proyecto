@@ -1,0 +1,106 @@
+package taller1.grupo.vueadmin.system.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import taller1.grupo.vueadmin.common.utils.StringUtil;
+import taller1.grupo.vueadmin.system.entity.SysUser;
+import taller1.grupo.vueadmin.system.entity.SysRole;
+import taller1.grupo.vueadmin.system.entity.SysRoleUser;
+import taller1.grupo.vueadmin.system.entity.dto.UserWithRolesCompleteDto;
+import taller1.grupo.vueadmin.system.mapper.SysUserMapper;
+import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class UserJoinService {
+
+    private final SysUserMapper userMapper;
+
+    /**
+     * Obtener todos los usuarios con sus roles usando MyBatis-Plus-Join
+     */
+    public List<UserWithRolesCompleteDto> getUsersWithRoles(String blurry) {
+        return userMapper.selectJoinList(
+            UserWithRolesCompleteDto.class,
+            new MPJLambdaWrapper<SysUser>()
+                // Seleccionar campos de Usuario
+                .selectAll(SysUser.class)
+                // Seleccionar campos de Rol con alias específicos
+                .select(SysRole::getId, UserWithRolesCompleteDto::getRoleId)
+                .select(SysRole::getRoleName, UserWithRolesCompleteDto::getRoleName)
+                .select(SysRole::getRoleCode, UserWithRolesCompleteDto::getRoleCode)
+                .select(SysRole::getDescription, UserWithRolesCompleteDto::getRoleDescription)
+                // Realizar JOINs
+                .leftJoin(SysRoleUser.class, SysRoleUser::getUserId, SysUser::getId)
+                .leftJoin(SysRole.class, SysRole::getId, SysRoleUser::getRoleId)
+                // Aplicar filtros
+                .like(StringUtil.isNotBlank(blurry), SysUser::getUsername, blurry)
+                .or()
+                .like(StringUtil.isNotBlank(blurry), SysUser::getNickName, blurry)
+                // Excluir admin como en tu XML original
+                .ne(SysRole::getRoleCode, "ROLE_ADMIN")
+                // Ordenar
+                .orderByAsc(SysUser::getId, SysRole::getRoleName)
+        );
+    }
+
+    /**
+     * Obtener usuario específico con todos sus roles
+     */
+    public UserWithRolesCompleteDto getUserWithAllRoles(Long userId) {
+        List<UserWithRolesCompleteDto> results = userMapper.selectJoinList(
+            UserWithRolesCompleteDto.class,
+            new MPJLambdaWrapper<SysUser>()
+                .selectAll(SysUser.class)
+                .select(SysRole::getId, UserWithRolesCompleteDto::getRoleId)
+                .select(SysRole::getRoleName, UserWithRolesCompleteDto::getRoleName)
+                .select(SysRole::getRoleCode, UserWithRolesCompleteDto::getRoleCode)
+                .select(SysRole::getDescription, UserWithRolesCompleteDto::getRoleDescription)
+                .leftJoin(SysRoleUser.class, SysRoleUser::getUserId, SysUser::getId)
+                .leftJoin(SysRole.class, SysRole::getId, SysRoleUser::getRoleId)
+                .eq(SysUser::getId, userId)
+        );
+
+        if (results.isEmpty()) {
+            return null;
+        }
+
+        // Procesar resultados para agrupar roles
+        UserWithRolesCompleteDto user = results.get(0);
+        List<UserWithRolesCompleteDto.RoleInfo> roles = results.stream()
+            .filter(r -> r.getRoleId() != null)
+            .map(r -> {
+                UserWithRolesCompleteDto.RoleInfo role = new UserWithRolesCompleteDto.RoleInfo();
+                role.setRoleId(r.getRoleId());
+                role.setRoleName(r.getRoleName());
+                role.setRoleCode(r.getRoleCode());
+                role.setDescription(r.getRoleDescription());
+                return role;
+            })
+            .collect(Collectors.toList());
+        
+        user.setAllRoles(roles);
+        return user;
+    }
+
+    /**
+     * Buscar usuarios por rol específico
+     */
+    public List<UserWithRolesCompleteDto> getUsersByRole(String roleCode) {
+        return userMapper.selectJoinList(
+            UserWithRolesCompleteDto.class,
+            new MPJLambdaWrapper<SysUser>()
+                .selectAll(SysUser.class)
+                .select(SysRole::getRoleName, UserWithRolesCompleteDto::getRoleName)
+                .select(SysRole::getRoleCode, UserWithRolesCompleteDto::getRoleCode)
+                .leftJoin(SysRoleUser.class, SysRoleUser::getUserId, SysUser::getId)
+                .leftJoin(SysRole.class, SysRole::getId, SysRoleUser::getRoleId)
+                .eq(SysRole::getRoleCode, roleCode)
+                .eq(SysUser::isEnabled, true)
+        );
+    }
+}

@@ -1,0 +1,84 @@
+package taller1.grupo.vueadmin.system.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import taller1.grupo.vueadmin.common.exception.BadRequestException;
+import taller1.grupo.vueadmin.common.utils.ResultUtil;
+import taller1.grupo.vueadmin.logs.annotation.Log;
+import taller1.grupo.vueadmin.system.service.impl.UserJoinService;
+import taller1.grupo.vueadmin.system.service.impl.RoleJoinService;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/sys/join")
+public class RelationsController extends ResultUtil {
+
+    private final UserJoinService userJoinService;
+    private final RoleJoinService roleJoinService;
+
+    /**
+     * Obtener usuarios con roles usando JOIN
+     */
+    @Log("Consultar usuarios con roles (JOIN)")
+    @GetMapping("/users-with-roles")
+    public ResponseEntity<Object> getUsersWithRoles(@RequestParam(required = false) String blurry) {
+        try {
+            return success(true, userJoinService.getUsersWithRoles(blurry));
+        } catch (BadRequestException e) {
+            return fail(false, e.getMsg());
+        }
+    }
+
+    /**
+     * Obtener usuario específico con todos sus roles
+     */
+    @Log("Consultar usuario con roles completos")
+    @GetMapping("/user/{id}/complete")
+    public ResponseEntity<Object> getUserComplete(@PathVariable Long id) {
+        try {
+            return success(true, userJoinService.getUserWithAllRoles(id));
+        } catch (BadRequestException e) {
+            return fail(false, e.getMsg());
+        }
+    }
+
+    /**
+     * Obtener usuarios por rol específico
+     */
+    @Log("Consultar usuarios por rol")
+    @GetMapping("/users-by-role/{roleCode}")
+    public ResponseEntity<Object> getUsersByRole(@PathVariable String roleCode) {
+        try {
+            return success(true, userJoinService.getUsersByRole(roleCode));
+        } catch (BadRequestException e) {
+            return fail(false, e.getMsg());
+        }
+    }
+
+    /**
+     * Obtener roles con menús y usuarios
+     */
+    @Log("Consultar roles completos (menús y usuarios)")
+    @GetMapping("/roles-complete")
+    public ResponseEntity<Object> getRolesComplete() {
+        try {
+            return success(true, roleJoinService.getRolesWithMenusAndUsers());
+        } catch (BadRequestException e) {
+            return fail(false, e.getMsg());
+        }
+    }
+
+    /**
+     * Obtener rol específico con menús y usuarios
+     */
+    @Log("Consultar rol específico completo")
+    @GetMapping("/role/{id}/complete")
+    public ResponseEntity<Object> getRoleComplete(@PathVariable Long id) {
+        try {
+            return success(true, roleJoinService.getRoleComplete(id));
+        } catch (BadRequestException e) {
+            return fail(false, e.getMsg());
+        }
+    }
+}

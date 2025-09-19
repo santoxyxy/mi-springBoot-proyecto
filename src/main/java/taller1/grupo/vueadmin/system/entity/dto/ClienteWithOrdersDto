@@ -1,0 +1,40 @@
+package taller1.grupo.vueadmin.system.entity.dto;
+
+import lombok.Getter;
+import lombok.Setter;
+import java.util.Date;
+import java.util.List;
+
+@Setter
+@Getter
+public class ClienteWithOrdersDto {
+    // Campos de Cliente
+    private Long idcliente;
+    private String compania;
+    private String apellidos;
+    private String nombre;
+    private String correo;
+    private String ciudad;
+    
+    // Campos de Pedido (desde la vista Northwind)
+    private Long iddepedido;
+    private Date fechadepedido;
+    private Date fechadeenvio;
+    private Float subtotal;
+    private String estado;
+    private Float importeventas;
+    
+    // Lista procesada de pedidos
+    private List<OrderInfo> pedidos;
+    
+    @Setter
+    @Getter
+    public static class OrderInfo {
+        private Long iddepedido;
+        private Date fechadepedido;
+        private Date fechadeenvio;
+        private Float subtotal;
+        private String estado;
+        private Float importeventas;
+    }
+}

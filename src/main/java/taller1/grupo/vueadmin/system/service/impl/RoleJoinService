@@ -1,0 +1,115 @@
+package taller1.grupo.vueadmin.system.service.impl;
+
+import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import taller1.grupo.vueadmin.system.entity.SysRole;
+import taller1.grupo.vueadmin.system.entity.SysMenu;
+import taller1.grupo.vueadmin.system.entity.SysUser;
+import taller1.grupo.vueadmin.system.entity.SysRoleMenu;
+import taller1.grupo.vueadmin.system.entity.SysRoleUser;
+import taller1.grupo.vueadmin.system.entity.dto.RoleWithMenusAndUsersDto;
+import taller1.grupo.vueadmin.system.mapper.SysRoleMapper;
+import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class RoleJoinService {
+
+    private final SysRoleMapper roleMapper;
+
+    /**
+     * Obtener roles con sus menús y usuarios asignados
+     */
+    public List<RoleWithMenusAndUsersDto> getRolesWithMenusAndUsers() {
+        return roleMapper.selectJoinList(
+            RoleWithMenusAndUsersDto.class,
+            new MPJLambdaWrapper<SysRole>()
+                // Campos de Rol
+                .selectAll(SysRole.class)
+                // Campos de Menú
+                .select(SysMenu::getId, RoleWithMenusAndUsersDto::getMenuId)
+                .select(SysMenu::getName, RoleWithMenusAndUsersDto::getMenuName)
+                .select(SysMenu::getPath, RoleWithMenusAndUsersDto::getMenuPath)
+                .select(SysMenu::getType, RoleWithMenusAndUsersDto::getMenuType)
+                .select(SysMenu::getPermission, RoleWithMenusAndUsersDto::getPermission)
+                .select(SysMenu::getIcon, RoleWithMenusAndUsersDto::getIcon)
+                .select(SysMenu::getSort, RoleWithMenusAndUsersDto::getSort)
+                // Campos de Usuario
+                .select(SysUser::getId, RoleWithMenusAndUsersDto::getUserId)
+                .select(SysUser::getUsername, RoleWithMenusAndUsersDto::getUsername)
+                .select(SysUser::getNickName, RoleWithMenusAndUsersDto::getUserNickName)
+                .select(SysUser::getEmail, RoleWithMenusAndUsersDto::getUserEmail)
+                // JOINs
+                .leftJoin(SysRoleMenu.class, SysRoleMenu::getRoleId, SysRole::getId)
+                .leftJoin(SysMenu.class, SysMenu::getId, SysRoleMenu::getMenuId)
+                .leftJoin(SysRoleUser.class, SysRoleUser::getRoleId, SysRole::getId)
+                .leftJoin(SysUser.class, SysUser::getId, SysRoleUser::getUserId)
+                .orderByAsc(SysRole::getId, SysMenu::getSort)
+        );
+    }
+
+    /**
+     * Obtener rol específico con menús y usuarios
+     */
+    public RoleWithMenusAndUsersDto getRoleComplete(Long roleId) {
+        List<RoleWithMenusAndUsersDto> results = roleMapper.selectJoinList(
+            RoleWithMenusAndUsersDto.class,
+            new MPJLambdaWrapper<SysRole>()
+                .selectAll(SysRole.class)
+                .select(SysMenu::getId, RoleWithMenusAndUsersDto::getMenuId)
+                .select(SysMenu::getName, RoleWithMenusAndUsersDto::getMenuName)
+                .select(SysMenu::getPath, RoleWithMenusAndUsersDto::getMenuPath)
+                .select(SysUser::getId, RoleWithMenusAndUsersDto::getUserId)
+                .select(SysUser::getUsername, RoleWithMenusAndUsersDto::getUsername)
+                .leftJoin(SysRoleMenu.class, SysRoleMenu::getRoleId, SysRole::getId)
+                .leftJoin(SysMenu.class, SysMenu::getId, SysRoleMenu::getMenuId)
+                .leftJoin(SysRoleUser.class, SysRoleUser::getRoleId, SysRole::getId)
+                .leftJoin(SysUser.class, SysUser::getId, SysRoleUser::getUserId)
+                .eq(SysRole::getId, roleId)
+        );
+
+        if (results.isEmpty()) {
+            return null;
+        }
+
+        RoleWithMenusAndUsersDto role = results.get(0);
+        
+        // Procesar menús
+        List<RoleWithMenusAndUsersDto.MenuInfo> menus = results.stream()
+            .filter(r -> r.getMenuId() != null)
+            .map(r -> {
+                RoleWithMenusAndUsersDto.MenuInfo menu = new RoleWithMenusAndUsersDto.MenuInfo();
+                menu.setMenuId(r.getMenuId());
+                menu.setName(r.getMenuName());
+                menu.setPath(r.getMenuPath());
+                menu.setType(r.getMenuType());
+                menu.setPermission(r.getPermission());
+                menu.setIcon(r.getIcon());
+                menu.setSort(r.getSort());
+                return menu;
+            })
+            .distinct()
+            .collect(Collectors.toList());
+
+        // Procesar usuarios
+        List<RoleWithMenusAndUsersDto.UserInfo> users = results.stream()
+            .filter(r -> r.getUserId() != null)
+            .map(r -> {
+                RoleWithMenusAndUsersDto.UserInfo user = new RoleWithMenusAndUsersDto.UserInfo();
+                user.setUserId(r.getUserId());
+                user.setUsername(r.getUsername());
+                user.setNickName(r.getUserNickName());
+                user.setEmail(r.getUserEmail());
+                return user;
+            })
+            .distinct()
+            .collect(Collectors.toList());
+
+        role.setMenus(menus);
+        role.setUsers(users);
+        return role;
+    }
+}

@@ -1,0 +1,10 @@
+spring:
+ # Configuracion actual
+  profiles:
+    active: dev
+
+# Agrega esto para ver el SQL generado
+logging:
+  level:
+    com.github.yulichang: DEBUG
+    com.baomidou.mybatisplus: DEBUG
